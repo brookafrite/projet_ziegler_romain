@@ -7,6 +7,8 @@ import { App } from './app';
 import { routes } from './app.routes';
 import { Login } from './core/states/auth/auth.actions';
 import { AuthState } from './core/states/auth/auth.state';
+import { AddFavorite, ClearFavorites } from './core/states/favorites/favorites.actions';
+import { FavoritesState } from './core/states/favorites/favorites.state';
 
 describe('App', () => {
   beforeEach(async () => {
@@ -14,7 +16,7 @@ describe('App', () => {
     await TestBed.configureTestingModule({
       imports: [App],
       // Store NGXS sans persistance : personne n'est connecté au départ
-      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting(), provideStore([AuthState])],
+      providers: [provideRouter(routes), provideHttpClient(), provideHttpClientTesting(), provideStore([AuthState, FavoritesState])],
     })
       .compileComponents();
   });
@@ -39,7 +41,7 @@ describe('App', () => {
   it('should link to the public pages, without the admin page', async () => {
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
-    expect(navLinks(fixture)).toEqual(['/pollutions', '/pollutions/nouvelle', '/connexion', '/inscription']);
+    expect(navLinks(fixture)).toEqual(['/pollutions', '/pollutions/nouvelle', '/favoris', '/connexion', '/inscription']);
   });
 
   it('should show the users page link to an admin only', async () => {
@@ -48,7 +50,7 @@ describe('App', () => {
     );
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
-    expect(navLinks(fixture)).toEqual(['/pollutions', '/pollutions/nouvelle', '/utilisateurs']);
+    expect(navLinks(fixture)).toEqual(['/pollutions', '/pollutions/nouvelle', '/favoris', '/utilisateurs']);
   });
 
   it('should greet the logged-in user instead of the login links', async () => {
@@ -60,5 +62,23 @@ describe('App', () => {
     const nav = (fixture.nativeElement as HTMLElement).querySelector('.nav')!;
     expect(nav.textContent).toContain('Bonjour Romain');
     expect(nav.querySelector('a[href="/connexion"]')).toBeNull();
+  });
+
+  it('should update the favorites badge in real time', async () => {
+    const store = TestBed.inject(Store);
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const badge = () => (fixture.nativeElement as HTMLElement).querySelector('.nav-count')!.textContent;
+    expect(badge()).toBe('0');
+
+    store.dispatch(new AddFavorite({
+      id: 1, titre: 'Bidons', type: 'Eau', description: '', dateObservation: '2026-11-02', lieu: 'Lyon', latitude: 45, longitude: 4,
+    }));
+    await fixture.whenStable();
+    expect(badge()).toBe('1');
+
+    store.dispatch(new ClearFavorites());
+    await fixture.whenStable();
+    expect(badge()).toBe('0');
   });
 });

@@ -19,6 +19,13 @@ export const routes: Routes = [
     loadChildren: () =>
       import('./features/pollutions/pollution.routes').then((m) => m.POLLUTION_ROUTES),
   },
+  // Favoris de ce navigateur (store NGXS persistant) : ouverte à tous, connecté ou non
+  {
+    path: 'favoris',
+    title: 'Mes favoris',
+    loadComponent: () =>
+      import('./features/favorites/favorites.component').then((m) => m.FavoritesComponent),
+  },
   // La forêt est maintenant sur l'accueil : l'ancienne adresse y mène
   { path: 'foret', redirectTo: '' },
   // Réservées aux visiteurs non connectés (voir core/guards/guest.guard.ts)

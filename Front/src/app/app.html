@@ -17,6 +17,10 @@
       <a routerLink="/pollutions" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
          ariaCurrentWhenActive="page">Pollutions</a>
       <a routerLink="/pollutions/nouvelle" routerLinkActive="active" ariaCurrentWhenActive="page">Signaler</a>
+      <!-- Le nombre vient du store : il change dès qu'on clique sur une étoile, sur n'importe quelle page -->
+      <a class="favorites" routerLink="/favoris" routerLinkActive="active" ariaCurrentWhenActive="page">
+        Favoris <span class="nav-count" [class.none]="countFavorites() === 0">{{ countFavorites() }}</span>
+      </a>
       @if (isAdmin()) {
         <a routerLink="/utilisateurs" routerLinkActive="active" ariaCurrentWhenActive="page">Utilisateurs</a>
       }

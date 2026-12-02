@@ -1,0 +1,4 @@
+/* Les styles communs (feuille, liste, badge, boutons...) sont dans src/styles.css */
+.count { margin: 0; }
+.entry-body { display: flex; align-items: center; gap: .9rem; min-width: 0; }
+.thumb { flex: none; }
