@@ -8,6 +8,7 @@ import { environment } from '../../../../environments/environment';
 import { Pollution } from '../models/pollution.model';
 import { Login } from '../../../core/states/auth/auth.actions';
 import { AuthState } from '../../../core/states/auth/auth.state';
+import { FavoritesState } from '../../../core/states/favorites/favorites.state';
 import { PollutionListComponent } from './pollution-list.component';
 
 const base = { description: '', latitude: 45, longitude: 4, photoUrl: null };
@@ -29,7 +30,7 @@ describe('PollutionListComponent', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [PollutionListComponent],
-      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideStore([AuthState])],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideStore([AuthState, FavoritesState])],
     });
     fixture = TestBed.createComponent(PollutionListComponent);
     component = fixture.componentInstance;

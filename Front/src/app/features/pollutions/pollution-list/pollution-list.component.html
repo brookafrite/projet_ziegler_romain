@@ -118,6 +118,7 @@
               </div>
             </div>
             <div class="entry-actions">
+              <app-favorite-button [pollution]="pollution" />
               <a class="secondary" [routerLink]="['/pollutions', pollution.id]">Voir</a>
               <!-- Supprimer : seulement pour l'auteur du signalement ou un admin -->
               @if (canManage()(pollution.auteurId)) {

@@ -1,0 +1,8 @@
+<button type="button" class="secondary" [class.active]="active()" [class.icon-only]="!showLabel()"
+        [attr.aria-label]="label() + ' : ' + pollution().titre" [title]="label()" (click)="toggle()">
+  <!-- Une seule étoile : vide ou remplie par le CSS selon la classe active -->
+  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+    <path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z" />
+  </svg>
+  @if (showLabel()) { {{ label() }} }
+</button>
