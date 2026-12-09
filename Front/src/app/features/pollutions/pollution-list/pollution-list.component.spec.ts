@@ -6,8 +6,10 @@ import { provideStore, Store } from '@ngxs/store';
 
 import { environment } from '../../../../environments/environment';
 import { Pollution } from '../models/pollution.model';
+import { ConfirmService } from '../../../core/services/confirm.service';
 import { Login } from '../../../core/states/auth/auth.actions';
 import { AuthState } from '../../../core/states/auth/auth.state';
+import { AddFavorite } from '../../../core/states/favorites/favorites.actions';
 import { FavoritesState } from '../../../core/states/favorites/favorites.state';
 import { PollutionListComponent } from './pollution-list.component';
 
@@ -130,5 +132,36 @@ describe('PollutionListComponent', () => {
 
     component.setFilter('type', ''); // « Tous les types » : le paramètre disparaît de l'adresse
     expect(navigate).toHaveBeenLastCalledWith([], expect.objectContaining({ queryParams: { type: null } }));
+  });
+
+  describe('suppression d’une pollution mise en favori', () => {
+    let store: Store;
+    let http: HttpTestingController;
+    const favoriteIds = () => store.selectSnapshot(FavoritesState.favorites).map((p) => p.id);
+
+    beforeEach(() => {
+      store = TestBed.inject(Store);
+      http = TestBed.inject(HttpTestingController);
+      store.dispatch([new AddFavorite(POLLUTIONS[0]), new AddFavorite(POLLUTIONS[1])]);
+      // L'utilisateur répond « Supprimer » dans la fenêtre de confirmation
+      vi.spyOn(TestBed.inject(ConfirmService), 'ask').mockResolvedValue(true);
+    });
+
+    it('should also remove it from the favorites store when the deletion succeeds', async () => {
+      await component.remove(POLLUTIONS[0]);
+      http.expectOne({ method: 'DELETE', url: `${environment.apiUrl}/pollutions/1` }).flush(null);
+
+      expect(favoriteIds()).toEqual([2]); // l'autre favori est gardé
+      expect(store.selectSnapshot(FavoritesState.countFavorites)).toBe(1);
+    });
+
+    it('should keep it in the favorites when the API refuses the deletion', async () => {
+      await component.remove(POLLUTIONS[0]);
+      http
+        .expectOne({ method: 'DELETE', url: `${environment.apiUrl}/pollutions/1` })
+        .flush({ message: 'Erreur' }, { status: 500, statusText: 'Server Error' });
+
+      expect(favoriteIds()).toEqual([1, 2]);
+    });
   });
 });
