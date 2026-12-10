@@ -26,7 +26,7 @@ describe('pollutionAuthorGuard', () => {
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), provideStore([AuthState])],
     });
-    TestBed.inject(Store).dispatch(new Login(user)); // l'utilisateur n° 1 est connecté
+    TestBed.inject(Store).dispatch(new Login(user, 'jeton-de-test')); // l'utilisateur n° 1 est connecté
     const route = { paramMap: convertToParamMap({ id: '5' }) } as ActivatedRouteSnapshot;
     const result$ = TestBed.runInInjectionContext(() =>
       pollutionAuthorGuard(route, {} as RouterStateSnapshot),

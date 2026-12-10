@@ -46,7 +46,7 @@ describe('App', () => {
 
   it('should show the users page link to an admin only', async () => {
     TestBed.inject(Store).dispatch(
-      new Login({ id: 1, login: 'brook', nom: 'Ziegler', prenom: 'Romain', email: 'romain@test.fr', role: 'admin' }),
+      new Login({ id: 1, login: 'brook', nom: 'Ziegler', prenom: 'Romain', email: 'romain@test.fr', role: 'admin' }, 'jeton-de-test'),
     );
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();
@@ -55,7 +55,7 @@ describe('App', () => {
 
   it('should greet the logged-in user instead of the login links', async () => {
     TestBed.inject(Store).dispatch(
-      new Login({ id: 1, login: 'brook', nom: 'Ziegler', prenom: 'Romain', email: 'romain@test.fr', role: 'utilisateur' }),
+      new Login({ id: 1, login: 'brook', nom: 'Ziegler', prenom: 'Romain', email: 'romain@test.fr', role: 'utilisateur' }, 'jeton-de-test'),
     );
     const fixture = TestBed.createComponent(App);
     await fixture.whenStable();

@@ -14,7 +14,7 @@ describe('authGuard', () => {
   /** Lance le guard pour une adresse ; si un utilisateur est donné, il est d'abord connecté dans le store. */
   function runGuard(url: string, loggedIn?: User) {
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideStore([AuthState])] });
-    if (loggedIn) TestBed.inject(Store).dispatch(new Login(loggedIn));
+    if (loggedIn) TestBed.inject(Store).dispatch(new Login(loggedIn, 'jeton-de-test'));
     return TestBed.runInInjectionContext(() =>
       authGuard({} as ActivatedRouteSnapshot, { url } as RouterStateSnapshot),
     );

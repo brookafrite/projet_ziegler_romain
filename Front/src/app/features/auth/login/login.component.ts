@@ -35,14 +35,14 @@ export class LoginComponent {
     this.errorMessage.set(null);
 
     // L'API vérifie le login et le mot de passe, puis on DISPATCHE l'action Login :
-    // c'est le store (AuthState) qui retient l'utilisateur connecté.
+    // c'est le store (AuthState) qui retient l'utilisateur connecté et son jeton.
     this.userService.login(this.model).subscribe({
-      next: (user) => {
-        this.store.dispatch(new Login(user));
+      next: ({ user, token }) => {
+        this.store.dispatch(new Login(user, token));
         this.toastService.success(`Bonjour ${user.prenom} !`);
         this.router.navigateByUrl(this.returnUrl());
       },
-      error: (err: HttpErrorResponse) => {
+      error: (err: HttpErrorResponse | Error) => {
         this.errorMessage.set(this.toMessage(err));
         this.loading.set(false);
       },
@@ -55,7 +55,8 @@ export class LoginComponent {
     return url?.startsWith('/') && !url.startsWith('//') ? url : '/pollutions';
   }
 
-  private toMessage(err: HttpErrorResponse): string {
+  private toMessage(err: HttpErrorResponse | Error): string {
+    if (!(err instanceof HttpErrorResponse)) return 'La connexion a échoué : réponse inattendue de l’API.';
     if (err.status === 0) return "Impossible de joindre l'API. Réessayez plus tard.";
     if (err.status === 401) return 'Login ou mot de passe incorrect.';
     return err.error?.message ?? `Erreur ${err.status} lors de la connexion.`;

@@ -14,7 +14,7 @@ describe('adminGuard', () => {
   /** Lance le guard pour /utilisateurs ; avec un rôle, l'utilisateur est d'abord connecté dans le store. */
   function runGuard(role?: UserRole) {
     TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideStore([AuthState])] });
-    if (role) TestBed.inject(Store).dispatch(new Login({ ...user, role }));
+    if (role) TestBed.inject(Store).dispatch(new Login({ ...user, role }, 'jeton-de-test'));
     return TestBed.runInInjectionContext(() =>
       adminGuard({} as Route, [new UrlSegment('utilisateurs', {})], {} as PartialMatchRouteSnapshot),
     );

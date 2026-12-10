@@ -33,13 +33,17 @@ describe('LoginComponent', () => {
 
   function logIn() {
     component.onSubmit(validForm);
-    httpMock.expectOne(`${environment.apiUrl}/users/login`).flush(user);
+    // Comme l'API : l'utilisateur dans le corps, le jeton dans l'en-tête Authorization
+    httpMock
+      .expectOne(`${environment.apiUrl}/users/login`)
+      .flush(user, { headers: { Authorization: 'Bearer abc.def.ghi' } });
   }
 
   it('should dispatch Login: the store keeps the user, then the list opens', () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     logIn();
     expect(TestBed.inject(Store).selectSnapshot(AuthState.user)).toEqual(user);
+    expect(TestBed.inject(Store).selectSnapshot(AuthState.token)).toBe('abc.def.ghi');
     expect(navigate).toHaveBeenCalledWith('/pollutions');
   });
 

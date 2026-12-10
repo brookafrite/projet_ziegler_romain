@@ -55,4 +55,20 @@ describe('UserService', () => {
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({ login: 'brook', password: 'Secret123!' });
   });
+
+  it('should read the JWT in the Authorization header of the login response', () => {
+    let result: unknown;
+    service.login({ login: 'brook', password: 'Secret123!' }).subscribe((r) => (result = r));
+
+    httpMock.expectOne(`${url}/login`).flush(user, { headers: { Authorization: 'Bearer abc.def.ghi' } });
+    expect(result).toEqual({ user, token: 'abc.def.ghi' });
+  });
+
+  it('should fail when the login response has no token', () => {
+    let error: unknown;
+    service.login({ login: 'brook', password: 'Secret123!' }).subscribe({ error: (e) => (error = e) });
+
+    httpMock.expectOne(`${url}/login`).flush(user);
+    expect(error).toBeInstanceOf(Error);
+  });
 });

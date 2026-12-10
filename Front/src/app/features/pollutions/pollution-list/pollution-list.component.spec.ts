@@ -101,7 +101,7 @@ describe('PollutionListComponent', () => {
   it('should show only my pollutions when « Mes pollutions » is ticked', () => {
     // Utilisateur n° 7 connecté dans le store NGXS
     TestBed.inject(Store).dispatch(
-      new Login({ id: 7, login: 'brook', nom: 'Ziegler', prenom: 'Romain', email: 'r@test.fr', role: 'utilisateur' }),
+      new Login({ id: 7, login: 'brook', nom: 'Ziegler', prenom: 'Romain', email: 'r@test.fr', role: 'utilisateur' }, 'jeton-de-test'),
     );
 
     setQueryParam('auteur', 'moi');
