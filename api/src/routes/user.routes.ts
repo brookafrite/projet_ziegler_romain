@@ -1,5 +1,6 @@
 import { Application, Router } from "express";
 import { checkId } from "../utils/http";
+import { checkJwt } from "./jwtMiddleware";
 import userController from "../controllers/user.controllers";
 
 export default (app: Application): void => {
@@ -8,20 +9,24 @@ export default (app: Application): void => {
   // Vérifie le paramètre :id avant chaque route qui l'utilise (utils/http.ts)
   router.param("id", checkId);
 
-  // Route POST /api/users/login (authentification fictive)
+  // Routes publiques : on ne peut pas avoir de jeton avant de s'être connecté ou inscrit
+  // Route POST /api/users/login : renvoie le jeton dans l'en-tête Authorization
   router.post("/login", userController.login);
 
-  // Route GET /api/users
-  router.get("/", userController.getAll);
-
-  // Route GET /api/users/:id
-  router.get("/:id", userController.getById);
-
-  // Route POST /api/users
+  // Route POST /api/users (inscription)
   router.post("/", userController.create);
 
-  // Route DELETE /api/users/:id
-  router.delete("/:id", userController.remove);
+  // Routes protégées : il faut un jeton valide (checkJwt), sinon 401
+  // Route GET /api/users
+  router.get("/", checkJwt, userController.getAll);
 
+  // Route GET /api/users/:id
+  router.get("/:id", checkJwt, userController.getById);
+
+  // Route DELETE /api/users/:id
+  router.delete("/:id", checkJwt, userController.remove);
+
+  // Exposition sous /api/users et /api/utilisateur (nom utilisé par l'exercice 06 et le cours)
   app.use("/api/users", router);
+  app.use("/api/utilisateur", router);
 };

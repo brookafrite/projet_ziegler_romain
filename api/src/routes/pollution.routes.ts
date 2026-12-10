@@ -1,5 +1,6 @@
 import { Application, Router } from "express";
 import { checkId } from "../utils/http";
+import { checkJwt } from "./jwtMiddleware";
 import pollutionController from "../controllers/pollution.controllers";
 
 export default (app: Application): void => {
@@ -26,7 +27,8 @@ export default (app: Application): void => {
   // Route DELETE /api/pollutions/:id
   router.delete("/:id", pollutionController.remove);
 
-  // Exposition sous /api/pollutions et /api/pollution (singulier et pluriel)
-  app.use("/api/pollutions", router);
-  app.use("/api/pollution", router);
+  // Exposition sous /api/pollutions et /api/pollution (singulier et pluriel).
+  // checkJwt passe avant le routeur : TOUTES ces routes demandent un jeton valide, sinon 401.
+  app.use("/api/pollutions", checkJwt, router);
+  app.use("/api/pollution", checkJwt, router);
 };

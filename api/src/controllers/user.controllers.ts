@@ -1,4 +1,6 @@
 import { Request, Response } from "express";
+import jwt, { SignOptions } from "jsonwebtoken";
+import { ACCESS_TOKEN_EXPIRES_IN, ACCESS_TOKEN_SECRET } from "../config";
 import db from "../models";
 import { UserInstance } from "../models/users.model";
 import { hashPassword, verifyPassword } from "../utils/password";
@@ -10,6 +12,25 @@ const Users = db.users;
 function toPublic(user: UserInstance) {
   const { id, login, nom, prenom, email, role } = user;
   return { id, login, nom, prenom, email, role };
+}
+
+/**
+ * Contenu (payload) du jeton d'accès : le strict nécessaire pour reconnaître l'utilisateur.
+ * Jamais de mot de passe ni de donnée sensible : un JWT est signé, pas chiffré, tout le monde
+ * peut le décoder (sur jwt.io par exemple). Le rôle servira à refuser une action à un non-admin.
+ */
+export interface UserTokenPayload {
+  id: number;
+  login: string;
+  role: string;
+}
+
+/** Crée le jeton d'accès signé (HS256) ; jsonwebtoken y ajoute « iat » et « exp ». */
+export function generateAccessToken(user: UserTokenPayload): string {
+  return jwt.sign(user, ACCESS_TOKEN_SECRET, {
+    algorithm: "HS256",
+    expiresIn: ACCESS_TOKEN_EXPIRES_IN as SignOptions["expiresIn"],
+  });
 }
 
 /**
@@ -81,9 +102,10 @@ export const remove = async (req: Request, res: Response): Promise<void> => {
 };
 
 /**
- * POST /api/users/login
- * Authentification fictive : vérifie le login et le mot de passe, puis renvoie
- * l'utilisateur. Aucun jeton n'est créé, le Front garde simplement l'utilisateur connecté.
+ * POST /api/users/login (aussi /api/utilisateur/login)
+ * Vérifie le login et le mot de passe, puis :
+ * - crée un jeton d'accès et le renvoie dans l'en-tête « Authorization: Bearer <jeton> » ;
+ * - renvoie l'utilisateur dans le corps JSON, sans son mot de passe.
  */
 export const login = async (req: Request, res: Response): Promise<void> => {
   const { login, password } = req.body;
@@ -97,10 +119,12 @@ export const login = async (req: Request, res: Response): Promise<void> => {
       res.status(401).json({ message: "Login ou mot de passe incorrect." });
       return;
     }
+    const accessToken = generateAccessToken({ id: user.id, login: user.login, role: user.role });
+    res.setHeader("Authorization", `Bearer ${accessToken}`);
     res.status(200).json(toPublic(user));
   } catch (err: unknown) {
     sendError(res, err, "Erreur lors de la connexion");
   }
 };
 
-export default { getAll, getById, create, remove, login };
+export default { getAll, getById, create, remove, login, generateAccessToken };

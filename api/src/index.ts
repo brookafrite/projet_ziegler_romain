@@ -7,8 +7,15 @@ import { POLLUTIONS_SEED } from "./seed";
 const app: Application = express();
 
 // CORS : autorise le Front (hébergé sur une autre adresse) à appeler l'API.
-// Par défaut, cors() accepte toutes les origines et les méthodes GET, POST, PUT, DELETE...
-app.use(cors());
+// - allowedHeaders : le Front peut envoyer l'en-tête Authorization (le jeton) ;
+// - exposedHeaders : le navigateur laisse Angular LIRE l'en-tête Authorization de la réponse.
+//   Sans lui, res.headers.get('Authorization') renverrait null après la connexion.
+app.use(cors({
+  origin: "*",
+  methods: "GET,HEAD,PUT,PATCH,POST,DELETE",
+  allowedHeaders: "Content-Type, Authorization",
+  exposedHeaders: "Authorization",
+}));
 
 // Lit le corps JSON des requêtes (req.body), envoyé par HttpClient côté Angular.
 // Limite relevée à 2 Mo (100 Ko par défaut) : une photo peut être envoyée en base64.
