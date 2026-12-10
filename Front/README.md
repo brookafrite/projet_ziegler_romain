@@ -29,12 +29,26 @@ Composant ── dispatch(new Login(user)) ──► @Action(Login) ── patch
 | 2. Actions | `core/states/auth/auth.actions.ts` | `Login` (`[Auth] Login`, payload : l'utilisateur **renvoyé par l'API** après vérification du mot de passe) et `Logout` (`[Auth] Logout`) |
 | 2. État | `core/states/auth/auth.state.ts` | `@State<AuthStateModel>({ name: 'auth', defaults: { user: null, isAuthenticated: false } })`. `@Action(Login)` : `ctx.patchState({ user, isAuthenticated: true })` ; `@Action(Logout)` : retour aux valeurs par défaut |
 | 2. Sélecteurs | `core/states/auth/auth.state.ts` | `@Selector()` mémorisés : `user`, `isAuthenticated`, `username` (« Romain Ziegler »), et pour le site `isAdmin` et `canManage` (auteur ou admin, sélecteur qui renvoie une fonction) |
-| 3. Composants | `features/auth/login/`, `app.ts` | La page Connexion appelle l'API puis `store.dispatch(new Login(user))`. Le menu lit `store.selectSignal(AuthState.username / isAuthenticated / isAdmin)` et « Se déconnecter » fait `dispatch(new Logout())` |
+| 3. Composants | `features/auth/login/`, `app.ts` | La page Connexion appelle l’API puis `store.dispatch(new Login(user, token))`. Le menu lit `store.selectSignal(AuthState.username / isAuthenticated / isAdmin)` et « Se déconnecter » fait `dispatch(new Logout())` |
 | 4. Guard | `core/guards/auth.guard.ts` | `authGuard` injecte `Store` et `Router` : `selectSnapshot(AuthState.isAuthenticated)`, sinon redirection vers `/connexion?retour=…`. Les guards admin, invité et auteur lisent aussi le store |
 
 L'ancien `AuthService` (signal + localStorage écrit à la main) a été **supprimé** : toutes les pages
 lisent l'état par les sélecteurs. Les tests utilisent `provideStore([AuthState])` et simulent une
-session en dispatchant `Login`. Authentification toujours fictive : le JWT arrivera dans un prochain TP.
+session en dispatchant `Login`. Depuis l'exercice 06, l'état garde aussi le jeton JWT (voir plus bas).
+
+## Jeton JWT côté Front (exercice 06)
+
+L'API renvoie un jeton à la connexion et le demande pour toutes les pollutions (voir `api/README.md`).
+
+| Étape | Où | Principe |
+|---|---|---|
+| Lire le jeton | `core/services/user.service.ts` | `post(…, { observe: 'response' })` donne la réponse complète : le jeton est lu dans l'en-tête `Authorization: Bearer <jeton>`, l'utilisateur dans le corps |
+| Le garder | `core/states/auth/` | `new Login(user, token)` : le jeton rejoint l'état `auth`, donc le localStorage (StoragePlugin). Sélecteur `AuthState.token`. Le cours le range dans un `AuthService` à signals : ici, c'est le store NGXS qui joue ce rôle depuis l'exercice 05 |
+| L'envoyer | `core/interceptors/auth.interceptor.ts` | `HttpInterceptorFn` déclaré dans `app.config.ts` (`withInterceptors`) : ajoute `Authorization: Bearer <jeton>` à chaque appel de **notre** API. Jamais aux autres sites (recherche d'adresse), ni à la connexion |
+| Gérer le 401 | `core/interceptors/auth.interceptor.ts` | jeton absent, invalide ou expiré : `Logout`, notification « Votre session a expiré », puis `/connexion?retour=…` |
+
+Une session enregistrée avant l'exercice 06 (sans jeton) ne compte plus comme connectée : le
+visiteur doit se reconnecter une fois.
 
 ## Favoris : un deuxième état NGXS persistant (TP06)
 
@@ -53,14 +67,15 @@ Choix faits :
   est limité à environ 5 Mo. La page Favoris les relit dans l'API.
 - **Les favoris suivent l'évolution des signalements** : la page les affiche tout de suite, puis les met à
   jour avec l'API (statut…) et retire ceux qui ont été supprimés. Si l'API ne répond pas, ils restent affichés.
-- **Ils appartiennent au navigateur, pas au compte** : pas besoin d'être connecté, et la déconnexion les garde.
+- **Ils appartiennent au navigateur, pas au compte** : la déconnexion les garde. Depuis l'exercice 06, la
+  page demande d'être connecté, car elle relit les pollutions dans l'API.
 
 ## Routes et guards
 
 | Adresse | Guard | Règle | Sinon |
 |---|---|---|---|
-| `/` (accueil), `/pollutions`, `/pollutions/:id`, `/favoris` | aucun | ouvert à tous | |
-| `/pollutions/nouvelle`, `/pollutions/:id/modifier` | `authGuard` (canActivate) | être connecté | `/connexion?retour=…`, puis retour sur la page demandée |
+| `/` (accueil) | aucun | ouvert à tous ; sans connexion, la forêt et les chiffres sont remplacés par une invitation à se connecter | |
+| `/pollutions` et toutes ses pages, `/favoris` | `authGuard` (canActivate) | être connecté (l'API demande un jeton) | `/connexion?retour=…`, puis retour sur la page demandée |
 | | `unsavedChangesGuard` (canDeactivate) | pas de saisie en cours | demande « Quitter quand même ? » |
 | `/pollutions/:id/modifier` | `pollutionAuthorGuard` (canActivate) | être l'auteur du signalement ou admin | la fiche de la pollution |
 | `/utilisateurs` | `adminGuard` (canMatch) | être admin | connexion si visiteur, liste des pollutions si simple utilisateur |
@@ -71,7 +86,7 @@ Choix faits :
 `canMatch` est évalué **avant** le chargement à la demande : sans les droits, le code de la
 page Utilisateurs n'est même pas téléchargé.
 
-L'authentification reste **fictive** (pas de jeton) : les guards protègent l'interface, pas l'API.
+Les guards protègent l'interface ; depuis l'exercice 06, l'API protège aussi ses routes avec le jeton.
 
 ## Filtres et tri de la liste, dans l'adresse
 
@@ -106,8 +121,8 @@ modifier ou supprimer : **l'auteur, ou un admin**. Une pollution sans auteur (si
 cette évolution) n'est gérée que par un admin. Les boutons sont masqués pour les autres, et
 `pollutionAuthorGuard` les empêche d'ouvrir la page Modifier par son adresse.
 
-Ces règles sont appliquées par le Front : tant que l'authentification est fictive, l'API ne
-les vérifie pas encore. Le jeton JWT d'un prochain TP les fera vérifier par l'API.
+Ces règles sont appliquées par le Front. L'API vérifie que l'on est connecté (jeton JWT), mais
+pas encore que l'on est l'auteur ou un admin : le jeton contient déjà `id` et `role` pour cela.
 
 ## Habillage
 

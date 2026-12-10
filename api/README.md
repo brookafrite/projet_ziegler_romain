@@ -26,25 +26,73 @@ src/
 
 | Méthode | Route                 | Rôle                          | Réponse            |
 |---------|-----------------------|-------------------------------|--------------------|
-| GET     | `/health`             | Vérifie que le serveur répond | 200                |
-| GET     | `/api/pollutions`     | Liste des pollutions          | 200                |
-| GET     | `/api/pollutions/:id` | Détail d'une pollution        | 200, 404           |
-| POST    | `/api/pollutions`     | Création                      | 201, 400           |
-| PUT     | `/api/pollutions/:id` | Modification                  | 200, 400, 404      |
-| PATCH   | `/api/pollutions/:id/statut` | Changement de statut (signalee, en-cours, nettoyee) | 200, 400, 404 |
-| DELETE  | `/api/pollutions/:id` | Suppression                   | 204, 404           |
-| GET     | `/api/users`          | Liste des utilisateurs        | 200                |
-| GET     | `/api/users/:id`      | Détail d'un utilisateur       | 200, 404           |
-| POST    | `/api/users`          | Création d'un utilisateur     | 201, 400, 409      |
-| DELETE  | `/api/users/:id`      | Suppression                   | 204, 404           |
-| POST    | `/api/users/login`    | Connexion (fictive)           | 200, 400, 401      |
+🔒 = jeton obligatoire (`Authorization: Bearer <jeton>`), sinon **401** (voir « Jeton JWT » plus bas).
 
-Un id non numérique (`/api/pollutions/abc`) renvoie 400.
+| Méthode | Route                 | Rôle                          | Jeton | Réponse            |
+|---------|-----------------------|-------------------------------|-------|--------------------|
+| GET     | `/health`             | Vérifie que le serveur répond |       | 200                |
+| GET     | `/api/pollutions`     | Liste des pollutions          | 🔒    | 200, 401           |
+| GET     | `/api/pollutions/:id` | Détail d'une pollution        | 🔒    | 200, 401, 404      |
+| POST    | `/api/pollutions`     | Création                      | 🔒    | 201, 400, 401      |
+| PUT     | `/api/pollutions/:id` | Modification                  | 🔒    | 200, 400, 401, 404 |
+| PATCH   | `/api/pollutions/:id/statut` | Changement de statut (signalee, en-cours, nettoyee) | 🔒 | 200, 400, 401, 404 |
+| DELETE  | `/api/pollutions/:id` | Suppression                   | 🔒    | 204, 401, 404      |
+| GET     | `/api/users`          | Liste des utilisateurs        | 🔒    | 200, 401           |
+| GET     | `/api/users/:id`      | Détail d'un utilisateur       | 🔒    | 200, 401, 404      |
+| POST    | `/api/users`          | Création d'un utilisateur (inscription) |  | 201, 400, 409 |
+| DELETE  | `/api/users/:id`      | Suppression                   | 🔒    | 204, 401, 404      |
+| POST    | `/api/users/login`    | Connexion : renvoie le jeton  |       | 200, 400, 401      |
+
+Les routes `/api/users/…` existent aussi sous `/api/utilisateur/…` (nom utilisé par l'exercice 06),
+et `/api/pollutions/…` sous `/api/pollution/…`. Un id non numérique (`/api/pollutions/abc`) renvoie 400.
 
 Les utilisateurs ne sont jamais renvoyés avec leur mot de passe. Celui-ci est enregistré
 **haché** (`utils/password.ts`, module `crypto` de Node.js) : même en lisant la table dans
-pgAdmin, on ne peut pas le retrouver. La connexion est « fictive » : `/api/users/login`
-vérifie le login et le mot de passe et renvoie l'utilisateur, sans créer de jeton.
+pgAdmin, on ne peut pas le retrouver. Le cours utilise `bcryptjs` ; on garde `scrypt`, intégré à
+Node.js, qui joue le même rôle (sel aléatoire + empreinte lente) sans dépendance de plus.
+
+## Jeton JWT (exercice 06)
+
+Un **JWT** (JSON Web Token) est un texte en 3 parties séparées par des points :
+`en-tête.contenu.signature`. L'en-tête et le contenu sont du JSON encodé en Base64URL : **tout le
+monde peut les lire** (jwt.io), le jeton est signé mais pas chiffré. La signature (HS256) est
+calculée avec une clé secrète que seule l'API connaît : si un seul caractère du jeton change, elle
+ne correspond plus et l'API refuse le jeton.
+
+| Étape | Fichier | Ce qui se passe |
+|---|---|---|
+| 1. Connexion | `controllers/user.controllers.ts` (`login`, `generateAccessToken`) | le mot de passe est vérifié, puis `jwt.sign({ id, login, role }, clé, { expiresIn })`. Le jeton part dans l'en-tête `Authorization: Bearer <jeton>`, l'utilisateur (sans mot de passe) dans le corps JSON |
+| 2. CORS | `index.ts` | `exposedHeaders: "Authorization"` : sans lui, le navigateur cache cet en-tête au Front. `allowedHeaders` autorise le Front à l'envoyer |
+| 3. Contrôle | `routes/jwtMiddleware.ts` (`checkJwt`) | en-tête présent, schéma `Bearer`, signature HS256 et date d'expiration (`exp`) vérifiés par `jwt.verify()`. Sinon 401. Si tout va bien, le contenu du jeton est rangé dans `req.token` |
+| 4. Protection | `routes/pollution.routes.ts`, `routes/user.routes.ts` | `app.use("/api/pollutions", checkJwt, router)` protège toutes les routes du routeur d'un coup ; pour les utilisateurs, `checkJwt` est placé route par route (connexion et inscription restent publiques) |
+
+Le contenu du jeton : `id`, `login`, `role`, plus `iat` (date de création) et `exp` (expiration)
+ajoutés par `jsonwebtoken`. **Jamais de mot de passe.**
+
+### Variables d'environnement du jeton
+
+| Variable | Rôle | Valeur |
+|---|---|---|
+| `ACCESS_TOKEN_SECRET` | clé qui signe les jetons | sur Render : générée au hasard par le Blueprint (`generateValue: true` dans `render.yaml`). En local : clé de développement si elle manque. **En production, l'API refuse de démarrer sans elle** |
+| `ACCESS_TOKEN_EXPIRES_IN` | durée de vie du jeton | `1800s` (30 minutes) par défaut |
+
+Si le Blueprint ne crée pas `ACCESS_TOKEN_SECRET`, l'ajouter à la main : service `pollution-api` →
+**Environment** → `ACCESS_TOKEN_SECRET` avec une longue valeur au hasard (**Generate**).
+
+### Scénarios de test (Postman)
+
+1. **200** : `POST /api/utilisateur/login` avec `{ "login": "…", "password": "…" }` → onglet
+   **Headers** de la réponse : `Authorization: Bearer eyJ…`. Le JSON ne contient pas le mot de passe.
+2. **200** : `GET /api/pollutions`, onglet **Authorization** → type **Bearer Token**, coller le jeton
+   (sans le mot « Bearer »).
+3. **401** : `GET /api/pollutions` sans en-tête → `Jeton manquant : connectez-vous.`
+4. **401** : en-tête `Authorization: <jeton>` sans `Bearer `, ou jeton modifié d'un caractère → refusé.
+5. **401** : lancer l'API en local avec une durée de 5 secondes, se connecter, attendre 6 s, puis
+   appeler `GET /api/pollutions` → `Jeton expiré : reconnectez-vous.`
+
+   ```bash
+   ACCESS_TOKEN_EXPIRES_IN=5s npm run dev
+   ```
 
 ## Table `pollution`
 
@@ -102,9 +150,9 @@ Côté Sequelize, deux **associations** relient les tables (`models/index.ts`) :
 pollution avec `auteur: { id, prenom, nom }` (jamais l'email ni le mot de passe). L'auteur est
 fixé à la création et ne change pas quand on modifie la pollution.
 
-⚠️ Authentification encore fictive : l'auteur est celui que le Front envoie, et l'API ne
-vérifie pas qui modifie ou supprime. Le jeton JWT, prévu dans un prochain TP, permettra à l'API
-de lire l'utilisateur dans le jeton et de refuser (403) ce qui ne lui appartient pas.
+⚠️ L'API vérifie maintenant que l'on est **connecté** (jeton JWT), mais pas encore **qui** modifie
+ou supprime : l'auteur est celui que le Front envoie. Le jeton contient déjà `id` et `role` : une
+prochaine étape pourra les lire dans `req.token` et refuser (403) ce qui n'appartient pas à l'utilisateur.
 
 ## Table `users`
 
@@ -166,8 +214,8 @@ L'adresse de l'API est affichée en haut de la page du service `pollution-api`
 (par exemple `https://pollution-api-xgk5.onrender.com`). Ouvrir dans le navigateur :
 
 - `https://<adresse-de-l-api>/health` → `{"status":"OK"}`
-- `https://<adresse-de-l-api>/api/pollutions` → la liste des pollutions en JSON
-- `https://<adresse-de-l-api>/api/pollutions/1` → une seule pollution
+- `https://<adresse-de-l-api>/api/pollutions` → `401` depuis l'exercice 06 : il faut un jeton
+  (voir les scénarios Postman plus haut)
 
 ### Relier le Front à l'API
 
