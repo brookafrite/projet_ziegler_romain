@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { adminGuard } from './core/guards/admin.guard';
+import { authGuard } from './core/guards/auth.guard';
 import { guestGuard } from './core/guards/guest.guard';
 
 /**
@@ -7,22 +8,27 @@ import { guestGuard } from './core/guards/guest.guard';
  * que lorsque l'utilisateur ouvre l'adresse correspondante.
  */
 export const routes: Routes = [
-  // Page d'accueil : chiffres, forêt, derniers signalements
+  // Page d'accueil : ouverte à tous ; la forêt et les chiffres s'affichent une fois connecté
   {
     path: '',
     pathMatch: 'full',
     title: 'Carnet de terrain',
     loadComponent: () => import('./features/home/home.component').then((m) => m.HomeComponent),
   },
+  // Depuis l'exercice 06, l'API demande un jeton pour toutes les pollutions :
+  // ces pages sont donc réservées aux utilisateurs connectés (authGuard sur le parent = sur toutes)
   {
     path: 'pollutions',
+    canActivate: [authGuard],
     loadChildren: () =>
       import('./features/pollutions/pollution.routes').then((m) => m.POLLUTION_ROUTES),
   },
-  // Favoris de ce navigateur (store NGXS persistant) : ouverte à tous, connecté ou non
+  // Favoris de ce navigateur (store NGXS persistant) : la page relit les pollutions dans l'API,
+  // elle demande donc aussi d'être connecté
   {
     path: 'favoris',
     title: 'Mes favoris',
+    canActivate: [authGuard],
     loadComponent: () =>
       import('./features/favorites/favorites.component').then((m) => m.FavoritesComponent),
   },

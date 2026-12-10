@@ -15,6 +15,8 @@ import { homeStats } from './home-stats';
 /**
  * Page d'accueil (« / ») en 3 blocs, pour ne pas trop défiler :
  * 1. présentation, « comment ça marche » et les contributions de l'utilisateur connecté ;
+ * (sans connexion, les blocs 2 et 3 sont remplacés par une invitation à se connecter :
+ *  l'API demande un jeton pour lire les pollutions, depuis l'exercice 06)
  * 2. la forêt et ses chiffres clés ;
  * 3. la dangerosité et les derniers signalements, côte à côte.
  */
@@ -45,6 +47,7 @@ export class HomeComponent implements OnInit {
 
   /** Utilisateur connecté (store NGXS), pour « Mes contributions ». */
   readonly user = this.store.selectSignal(AuthState.user);
+  readonly isAuthenticated = this.store.selectSignal(AuthState.isAuthenticated);
   readonly mine = computed(() => {
     const id = this.user()?.id;
     const own = this.pollutions().filter((p) => id !== undefined && p.auteurId === id);
@@ -54,6 +57,11 @@ export class HomeComponent implements OnInit {
   readonly statutLabel = statutLabel;
 
   ngOnInit(): void {
+    // Sans jeton, l'API répondrait 401 : on ne l'appelle même pas
+    if (!this.isAuthenticated()) {
+      this.loading.set(false);
+      return;
+    }
     this.pollutionService.getAll().subscribe({
       next: (pollutions) => {
         this.pollutions.set(pollutions);

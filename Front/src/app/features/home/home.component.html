@@ -47,7 +47,19 @@
     <p class="error api-error" role="alert">{{ message }}</p>
   }
 
-  @if (loading()) {
+  @if (!isAuthenticated()) {
+    <!-- Visiteur : l'API demande un jeton pour lire les pollutions, on l'invite à se connecter -->
+    <section class="sheet stack invite" aria-labelledby="invite-title">
+      <header class="section-header">
+        <h2 id="invite-title">La forêt et les signalements</h2>
+        <p>Connectez-vous pour voir la forêt, les chiffres et les derniers signalements.</p>
+      </header>
+      <div class="cta">
+        <a class="primary" routerLink="/connexion">Se connecter</a>
+        <a class="secondary" routerLink="/inscription">Créer un compte</a>
+      </div>
+    </section>
+  } @else if (loading()) {
     <p class="hint loading" role="status">Chargement des signalements…</p>
   } @else {
     @let s = stats();
