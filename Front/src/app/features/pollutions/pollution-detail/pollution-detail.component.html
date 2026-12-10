@@ -3,6 +3,7 @@
     <p class="hint" role="status">Chargement de la fiche…</p>
   } @else if (pollution(); as pollution) {
     <app-pollution-recap [pollution]="pollution">
+      <app-favorite-button [pollution]="pollution" [showLabel]="true" />
       <!-- Modifier et supprimer : seulement pour l'auteur du signalement ou un admin -->
       @if (canManage()(pollution.auteurId)) {
         <a class="primary" [routerLink]="['/pollutions', pollution.id, 'modifier']">Modifier</a>

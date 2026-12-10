@@ -1,0 +1,52 @@
+<section class="sheet stack">
+  <header class="list-header">
+    <div class="form-header">
+      <h1>Mes favoris</h1>
+      <p>Les signalements que vous suivez. Ils sont gardés dans ce navigateur.</p>
+    </div>
+    @if (count()) {
+      <button type="button" class="danger" (click)="clear()">Vider tous mes favoris</button>
+    }
+  </header>
+
+  @if (outdated()) {
+    <p class="error api-error" role="alert">
+      Le serveur ne répond pas : vos favoris s'affichent tels qu'ils étaient enregistrés.
+    </p>
+  }
+
+  @if (count()) {
+    <p class="hint count" role="status">{{ count() }} favori{{ count() > 1 ? 's' : '' }}</p>
+    <ul class="list">
+      @for (pollution of favorites(); track pollution.id) {
+        <li class="entry">
+          <div class="entry-body">
+            <a class="thumb" [routerLink]="['/pollutions', pollution.id]" tabindex="-1" aria-hidden="true">
+              <app-pollution-thumb [photoUrl]="photo(pollution)" />
+            </a>
+            <div class="entry-main">
+              <a class="entry-title" [routerLink]="['/pollutions', pollution.id]">{{ pollution.titre }}</a>
+              <p class="entry-meta">
+                <span class="badge">{{ pollution.type }}</span>
+                <span class="badge" [appHighlightPollution]="pollution.indice">{{ pollution.indice | pollutionLevel }}</span>
+                <span [class]="'badge statut-' + (pollution.statut ?? 'signalee')">{{ statutLabel(pollution.statut) }}</span>
+                <span>{{ pollution.dateObservation | date: 'longDate' }}</span>
+                <span>{{ pollution.lieu }}</span>
+              </p>
+            </div>
+          </div>
+          <div class="entry-actions">
+            <app-favorite-button [pollution]="pollution" />
+            <a class="secondary" [routerLink]="['/pollutions', pollution.id]">Voir</a>
+          </div>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="empty">
+      Aucun favori enregistré.<br />
+      Cliquez sur l'étoile d'un signalement pour le suivre ici.
+      <a routerLink="/pollutions">Voir les pollutions</a>
+    </p>
+  }
+</section>

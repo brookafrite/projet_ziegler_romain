@@ -7,6 +7,7 @@ import { provideStore } from '@ngxs/store';
 import { withNgxsStoragePlugin } from '@ngxs/storage-plugin';
 import { routes } from './app.routes';
 import { AuthState } from './core/states/auth/auth.state';
+import { FavoritesState } from './core/states/favorites/favorites.state';
 
 // Dates en français pour le pipe date (ex. « 9 octobre 2026 »)
 registerLocaleData(localeFr);
@@ -20,9 +21,9 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withComponentInputBinding(), withInMemoryScrolling({ scrollPositionRestoration: 'top' })),
     provideHttpClient(),
     { provide: LOCALE_ID, useValue: 'fr-FR' },
-    // Store NGXS : l'état d'authentification (AuthState) est la source unique de « qui est connecté ».
-    // Le StoragePlugin recopie la clé 'auth' dans le localStorage à chaque changement,
-    // et la relit au démarrage : la session survit à un rafraîchissement (F5).
-    provideStore([AuthState], withNgxsStoragePlugin({ keys: ['auth'] })),
+    // Store NGXS : deux états, « qui est connecté » (AuthState) et les favoris (FavoritesState).
+    // Le StoragePlugin recopie ces deux clés dans le localStorage à chaque changement, et les
+    // relit au démarrage : la session et les favoris survivent à un rafraîchissement (F5).
+    provideStore([AuthState, FavoritesState], withNgxsStoragePlugin({ keys: ['auth', 'favorites'] })),
   ]
 };

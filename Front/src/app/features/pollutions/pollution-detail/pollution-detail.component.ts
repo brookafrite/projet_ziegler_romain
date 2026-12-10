@@ -4,16 +4,18 @@ import { Router, RouterLink } from '@angular/router';
 import { POLLUTION_STATUTS, Pollution, PollutionStatut } from '../models/pollution.model';
 import { Store } from '@ngxs/store';
 import { AuthState } from '../../../core/states/auth/auth.state';
+import { RemoveFavorite } from '../../../core/states/favorites/favorites.actions';
 import { ConfirmService } from '../../../core/services/confirm.service';
 import { ListReturnService } from '../../../core/services/list-return.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { PollutionService } from '../services/pollution.service';
+import { FavoriteButtonComponent } from '../../../shared/components/favorite-button/favorite-button.component';
 import { PollutionRecapComponent } from '../pollution-recap/pollution-recap.component';
 
 /** Page de détail d'une pollution : /pollutions/:id */
 @Component({
   selector: 'app-pollution-detail',
-  imports: [PollutionRecapComponent, RouterLink],
+  imports: [FavoriteButtonComponent, PollutionRecapComponent, RouterLink],
   templateUrl: './pollution-detail.component.html',
   styleUrl: './pollution-detail.component.css',
   // Rafraîchi seulement si une entrée, un signal ou un événement du composant change
@@ -21,10 +23,11 @@ import { PollutionRecapComponent } from '../pollution-recap/pollution-recap.comp
 })
 export class PollutionDetailComponent implements OnInit {
   private readonly pollutionService = inject(PollutionService);
+  private readonly store = inject(Store);
   /** Règle « auteur ou admin », lue dans le store NGXS. */
-  protected readonly canManage = inject(Store).selectSignal(AuthState.canManage);
+  protected readonly canManage = this.store.selectSignal(AuthState.canManage);
   /** Seul un admin change l'avancement du traitement. */
-  protected readonly isAdmin = inject(Store).selectSignal(AuthState.isAdmin);
+  protected readonly isAdmin = this.store.selectSignal(AuthState.isAdmin);
   private readonly toastService = inject(ToastService);
   private readonly confirmService = inject(ConfirmService);
   private readonly router = inject(Router);
@@ -77,6 +80,7 @@ export class PollutionDetailComponent implements OnInit {
     this.deleting.set(true);
     this.pollutionService.delete(Number(this.id)).subscribe({
       next: () => {
+        this.store.dispatch(new RemoveFavorite(this.id)); // elle n'existe plus : elle quitte aussi les favoris
         this.toastService.success(`« ${pollution.titre} » a été supprimée.`);
         this.router.navigateByUrl(this.listReturn.listUrl);
       },

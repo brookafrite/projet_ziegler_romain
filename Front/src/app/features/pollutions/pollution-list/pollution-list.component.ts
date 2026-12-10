@@ -6,11 +6,13 @@ import { HighlightPollutionDirective } from '../../../shared/directives/highligh
 import { POLLUTION_STATUTS, POLLUTION_TYPES, Pollution, statutLabel } from '../models/pollution.model';
 import { Store } from '@ngxs/store';
 import { AuthState } from '../../../core/states/auth/auth.state';
+import { RemoveFavorite } from '../../../core/states/favorites/favorites.actions';
 import { ConfirmService } from '../../../core/services/confirm.service';
 import { ListReturnService } from '../../../core/services/list-return.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { PollutionService } from '../services/pollution.service';
 import { PollutionLevelPipe } from '../../../shared/pipes/pollution-level.pipe';
+import { FavoriteButtonComponent } from '../../../shared/components/favorite-button/favorite-button.component';
 import { PollutionThumbComponent } from '../../../shared/components/pollution-thumb/pollution-thumb.component';
 import { POLLUTION_LEVELS, pollutionLevel } from '../../../shared/utils/pollution-level';
 
@@ -51,7 +53,7 @@ function normalize(text: string): string {
 
 @Component({
   selector: 'app-pollution-list',
-  imports: [DatePipe, FormsModule, RouterLink, PollutionLevelPipe, HighlightPollutionDirective, PollutionThumbComponent],
+  imports: [DatePipe, FormsModule, RouterLink, PollutionLevelPipe, HighlightPollutionDirective, FavoriteButtonComponent, PollutionThumbComponent],
   templateUrl: './pollution-list.component.html',
   styleUrl: './pollution-list.component.css',
   // Rafraîchi seulement si une entrée, un signal ou un événement du composant change
@@ -181,6 +183,7 @@ export class PollutionListComponent implements OnInit {
       next: () => {
         // On retire la pollution de la liste locale : pas besoin de tout recharger
         this.pollutions.update((list) => list.filter((p) => p.id !== id));
+        this.store.dispatch(new RemoveFavorite(id)); // elle n'existe plus : elle quitte aussi les favoris
         this.deletingId.set(null);
         this.toastService.success(`« ${pollution.titre} » a été supprimée.`);
       },

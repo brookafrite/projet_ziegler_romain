@@ -34,13 +34,32 @@ Composant ── dispatch(new Login(user)) ──► @Action(Login) ── patch
 
 L'ancien `AuthService` (signal + localStorage écrit à la main) a été **supprimé** : toutes les pages
 lisent l'état par les sélecteurs. Les tests utilisent `provideStore([AuthState])` et simulent une
-session en dispatchant `Login`. Authentification toujours fictive : le JWT arrive au prochain TP.
+session en dispatchant `Login`. Authentification toujours fictive : le JWT arrivera dans un prochain TP.
+
+## Favoris : un deuxième état NGXS persistant (TP06)
+
+| Demandé | Où | Principe |
+|---|---|---|
+| Actions | `core/states/favorites/favorites.actions.ts` | `AddFavorite(pollution)`, `RemoveFavorite(id)`, `ToggleFavorite(pollution)`, `ClearFavorites` ; en plus, `SyncFavorites(pollutions)` remet les favoris à jour avec l'API |
+| État | `core/states/favorites/favorites.state.ts` | `{ items: Pollution[] }`, sans doublon d'id. Immuable : `[...items, p]` et `filter()`, jamais `push()` ni `splice()` |
+| Sélecteurs | `core/states/favorites/favorites.state.ts` | `favorites`, `countFavorites` (badge), `isFavorite` (renvoie une fonction, comme `canManage`) |
+| Bouton étoile | `shared/components/favorite-button/` | dans la liste, la fiche et la page Favoris : vide ou pleine selon `isFavorite`, dispatche `ToggleFavorite`, puis une notification |
+| Badge | `app.html` | lien « Favoris » du menu, `selectSignal(FavoritesState.countFavorites)` |
+| Page `/favoris` | `features/favorites/` | liste des favoris, ou « Aucun favori enregistré » ; « Vider tous mes favoris » demande confirmation (`ConfirmService`) |
+| Persistance | `app.config.ts` | `withNgxsStoragePlugin({ keys: ['auth', 'favorites'] })` : les deux clés, sinon la session ne survivrait plus à un F5 |
+
+Choix faits :
+- **Les photos envoyées depuis l'appareil (base64) ne sont pas recopiées dans le store** : le localStorage
+  est limité à environ 5 Mo. La page Favoris les relit dans l'API.
+- **Les favoris suivent l'évolution des signalements** : la page les affiche tout de suite, puis les met à
+  jour avec l'API (statut…) et retire ceux qui ont été supprimés. Si l'API ne répond pas, ils restent affichés.
+- **Ils appartiennent au navigateur, pas au compte** : pas besoin d'être connecté, et la déconnexion les garde.
 
 ## Routes et guards
 
 | Adresse | Guard | Règle | Sinon |
 |---|---|---|---|
-| `/` (accueil), `/pollutions`, `/pollutions/:id` | aucun | ouvert à tous | |
+| `/` (accueil), `/pollutions`, `/pollutions/:id`, `/favoris` | aucun | ouvert à tous | |
 | `/pollutions/nouvelle`, `/pollutions/:id/modifier` | `authGuard` (canActivate) | être connecté | `/connexion?retour=…`, puis retour sur la page demandée |
 | | `unsavedChangesGuard` (canDeactivate) | pas de saisie en cours | demande « Quitter quand même ? » |
 | `/pollutions/:id/modifier` | `pollutionAuthorGuard` (canActivate) | être l'auteur du signalement ou admin | la fiche de la pollution |

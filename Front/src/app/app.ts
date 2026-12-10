@@ -3,6 +3,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { Store } from '@ngxs/store';
 import { Logout } from './core/states/auth/auth.actions';
 import { AuthState } from './core/states/auth/auth.state';
+import { FavoritesState } from './core/states/favorites/favorites.state';
 import { ListReturnService } from './core/services/list-return.service';
 import { ThemeService } from './core/services/theme.service';
 import { ToastService } from './core/services/toast.service';
@@ -31,6 +32,8 @@ export class App {
   protected readonly isAuthenticated = this.store.selectSignal(AuthState.isAuthenticated);
   protected readonly isAdmin = this.store.selectSignal(AuthState.isAdmin);
   protected readonly username = this.store.selectSignal(AuthState.username);
+  /** Badge du lien « Favoris ». */
+  protected readonly countFavorites = this.store.selectSignal(FavoritesState.countFavorites);
   private readonly router = inject(Router);
   private readonly toastService = inject(ToastService);
   protected readonly themeService = inject(ThemeService);
